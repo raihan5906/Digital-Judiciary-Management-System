@@ -1,0 +1,46 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Environment variables & secrets (keep .env.example if you have one)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local database & runtime artifacts
+judiciary_local.db
+judiciary_local.db-journal
+judiciary_local.db-wal
+judiciary_local.db-shm
+*.sqlite
+*.sqlite3
+*.log
+instance/
+
+# Uploads / generated exports (remove if you want sample docs tracked)
+uploads/
+*.docx
+*.pdf
+
+# IDE & editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
