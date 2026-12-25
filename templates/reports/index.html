@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}Judicial Analytics & Reports - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Judicial Docket Reports & Analytics</h1>
+      <p class="text-xs text-slate-500 mt-1">Institutional caseload statistics, bench workload distribution, and disposal metrics</p>
+    </div>
+
+    <div class="flex items-center space-x-3">
+      <a href="{{ url_for('reports.export_csv', type='cases') }}" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow inline-flex items-center">
+        <i class="fa-solid fa-file-csv mr-1.5"></i> Export Cases (CSV)
+      </a>
+      <a href="{{ url_for('reports.export_csv', type='hearings') }}" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow inline-flex items-center">
+        <i class="fa-solid fa-file-csv mr-1.5"></i> Export Hearings (CSV)
+      </a>
+    </div>
+  </div>
+
+  <!-- Bench Workload Table -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center">
+      <i class="fa-solid fa-balance-scale text-teal-600 mr-2"></i> Workload & Caseload by Presiding Judge
+    </h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs border border-slate-200 rounded">
+        <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+          <tr>
+            <th class="p-3">Presiding Judicial Officer</th>
+            <th class="p-3">Assigned Court Complex</th>
+            <th class="p-3">Specialization</th>
+            <th class="p-3">Total Assigned Cases</th>
+            <th class="p-3">Active Trials</th>
+            <th class="p-3">Reserved for Judgment</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for jw in judge_workload %}
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-semibold text-slate-900">{{ jw.judge_name }}</td>
+              <td class="p-3 text-slate-600">{{ jw.court_name }}</td>
+              <td class="p-3 text-slate-500">{{ jw.specialization }}</td>
+              <td class="p-3 font-mono font-bold text-teal-700">{{ jw.total_cases }}</td>
+              <td class="p-3 font-mono text-amber-700">{{ jw.active_cases }}</td>
+              <td class="p-3 font-mono text-purple-700">{{ jw.reserved_cases }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Status and Type Breakdown -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Status Breakdown -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-chart-column text-teal-600 mr-2"></i> Caseload by Current Status
+      </h2>
+      <div class="space-y-3">
+        {% for s in status_summary %}
+          <div class="flex justify-between items-center text-xs p-2 rounded bg-slate-50 border border-slate-200">
+            <span class="font-medium text-slate-800">{{ s.current_status }}</span>
+            <span class="font-mono font-bold px-2.5 py-0.5 rounded bg-teal-100 text-teal-800">{{ s.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Type Breakdown -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-base font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-pie-chart text-teal-600 mr-2"></i> Caseload by Legal Classification
+      </h2>
+      <div class="space-y-3">
+        {% for t in type_summary %}
+          <div class="flex justify-between items-center text-xs p-2 rounded bg-slate-50 border border-slate-200">
+            <span class="font-medium text-slate-800">{{ t.case_type }}</span>
+            <span class="font-mono font-bold px-2.5 py-0.5 rounded bg-slate-200 text-slate-800">{{ t.count }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

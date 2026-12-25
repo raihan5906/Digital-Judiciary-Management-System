@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+
+{% block title %}Judicial Dashboard - {{ role }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Top Banner -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div>
+      <div class="flex items-center space-x-2">
+        <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-teal-100 text-teal-800 border border-teal-200">
+          {{ role }} DASHBOARD
+        </span>
+        <span class="text-xs text-slate-400">Court Docket Active</span>
+      </div>
+      <h1 class="text-2xl font-bold text-slate-900 mt-1">Welcome, {{ current_full_name }}</h1>
+      <p class="text-xs text-slate-500 mt-0.5">Relational Database & MongoDB Event Sync Connected</p>
+    </div>
+
+    <div class="flex items-center space-x-3">
+      {% if role in ['ADMIN', 'CLERK'] %}
+        <a href="{{ url_for('cases.create_case') }}" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow inline-flex items-center">
+          <i class="fa-solid fa-plus mr-1.5"></i> Register New Case
+        </a>
+      {% endif %}
+      <a href="{{ url_for('reports.index') }}" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-4 py-2 rounded-lg border border-slate-300 inline-flex items-center">
+        <i class="fa-solid fa-chart-pie mr-1.5"></i> View Analytics
+      </a>
+    </div>
+  </div>
+
+  <!-- Clickable Dynamic Metrics Cards -->
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    {% if role == 'ADMIN' %}
+      <a href="{{ url_for('cases.list_cases') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Total Cases</span>
+          <i class="fa-solid fa-folder text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.total_cases }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Click to view all &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('hearings.list_hearings') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Hearings</span>
+          <i class="fa-solid fa-calendar-check text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.total_hearings }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Scheduled & Concluded &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('orders.list_orders') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Court Orders</span>
+          <i class="fa-solid fa-stamp text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.total_orders }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Pronounced & Verdicts &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('cases.list_cases', status='UNDER_HEARING') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-rose-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-rose-600">
+          <span class="text-xs font-semibold uppercase">Urgent Matters</span>
+          <i class="fa-solid fa-bell text-lg text-rose-500"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-rose-700 mt-2">{{ metrics.urgent_cases }}</p>
+        <span class="text-[11px] text-rose-600 font-medium">Prioritized dockets &rarr;</span>
+      </a>
+
+    {% elif role == 'JUDGE' %}
+      <a href="{{ url_for('cases.list_cases') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Assigned Cases</span>
+          <i class="fa-solid fa-gavel text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.assigned_cases }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Assigned bench load &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('hearings.list_hearings', status='SCHEDULED') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Active Hearings</span>
+          <i class="fa-solid fa-calendar-days text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.scheduled_hearings }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">On today's Case list &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('cases.list_cases', status='RESERVED_FOR_JUDGMENT') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-amber-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-amber-600">
+          <span class="text-xs font-semibold uppercase">Reserved Judgments</span>
+          <i class="fa-solid fa-hourglass-half text-lg text-amber-500"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-amber-700 mt-2">{{ metrics.reserved_cases }}</p>
+        <span class="text-[11px] text-amber-600 font-medium">Drafting Verdict &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('orders.list_orders') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Signed Orders</span>
+          <i class="fa-solid fa-signature text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.issued_orders }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Judicial records &rarr;</span>
+      </a>
+
+    {% elif role == 'LAWYER' %}
+      <a href="{{ url_for('cases.list_cases') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">My Caseload</span>
+          <i class="fa-solid fa-briefcase text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.represented_cases }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Represented matters &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('hearings.list_hearings', status='SCHEDULED') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Upcoming Appearances</span>
+          <i class="fa-solid fa-clock text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.my_hearings }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Court appearance schedule &rarr;</span>
+      </a>
+
+    {% elif role == 'CLERK' %}
+      <a href="{{ url_for('cases.list_cases', status='REGISTERED') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Pending Scrutiny</span>
+          <i class="fa-solid fa-clipboard-check text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.pending_registration }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Registration verification &rarr;</span>
+      </a>
+
+      <a href="{{ url_for('hearings.list_hearings', status='SCHEDULED') }}" class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 hover:border-teal-500 transition group">
+        <div class="flex justify-between items-center text-slate-400 group-hover:text-teal-600">
+          <span class="text-xs font-semibold uppercase">Active Dockets</span>
+          <i class="fa-solid fa-list-check text-lg"></i>
+        </div>
+        <p class="text-3xl font-extrabold text-slate-900 mt-2">{{ metrics.scheduled_hearings }}</p>
+        <span class="text-[11px] text-teal-600 font-medium">Daily case list &rarr;</span>
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Content Grids -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Recent Authorized Cases -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-base font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-folder-open text-teal-600 mr-2"></i> Recent Case Docket
+        </h2>
+        <a href="{{ url_for('cases.list_cases') }}" class="text-xs text-teal-600 font-semibold hover:underline">View All &rarr;</a>
+      </div>
+
+      {% if recent_cases %}
+        <div class="divide-y divide-slate-100">
+          {% for c in recent_cases %}
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <a href="{{ url_for('cases.view_case', case_id=c.case_id) }}" class="text-sm font-semibold text-slate-900 hover:text-teal-600">
+                  {{ c.title }}
+                </a>
+                <div class="flex items-center space-x-2 text-xs text-slate-500 mt-1">
+                  <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-700 whitespace-nowrap shrink-0">{{ c.case_number }}</span><span>&bull;</span>
+                  <span>{{ c.case_type }}</span>
+                  <span>&bull;</span>
+                  <span>{{ c.court_name }}</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-700">
+                {{ c.current_status }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic py-4">No cases assigned or registered.</p>
+      {% endif %}
+    </div>
+
+    <!-- Upcoming Hearings -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-base font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-calendar-days text-teal-600 mr-2"></i> Upcoming Case List
+        </h2>
+        <a href="{{ url_for('hearings.list_hearings') }}" class="text-xs text-teal-600 font-semibold hover:underline">View All &rarr;</a>
+      </div>
+
+      {% if upcoming_hearings %}
+        <div class="divide-y divide-slate-100">
+          {% for h in upcoming_hearings %}
+            <div class="py-3 flex items-center justify-between">
+              <div>
+                <a href="{{ url_for('hearings.view_hearing', hearing_id=h.hearing_id) }}" class="text-sm font-semibold text-slate-900 hover:text-teal-600">
+                  {{ h.case_number }} - {{ h.hearing_type }}
+                </a>
+                <div class="flex items-center space-x-2 text-xs text-slate-500 mt-1">
+                  <span class="font-medium text-teal-700">{{ h.hearing_date }} at {{ h.hearing_time }}</span>
+                  <span>&bull;</span>
+                  <span>{{ h.court_room }}</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 text-xs font-semibold rounded border {{ 'bg-teal-50 text-teal-700 border-teal-200' if h.hearing_status == 'SCHEDULED' else 'bg-slate-100 text-slate-600 border-slate-200' }}">
+                {{ h.hearing_status }}
+              </span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic py-4">No upcoming hearings scheduled.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

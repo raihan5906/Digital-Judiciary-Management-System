@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Register New Judicial Case - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6">
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex items-center space-x-3 pb-4 border-b border-slate-200">
+      <div class="w-10 h-10 rounded-lg bg-teal-600 text-white flex items-center justify-center text-lg">
+        <i class="fa-solid fa-folder-plus"></i>
+      </div>
+      <div>
+        <h1 class="text-xl font-bold text-slate-900">Judicial Case Registration</h1>
+        <p class="text-xs text-slate-500">Institution & docketing under High Court Case Management Directives</p>
+      </div>
+    </div>
+
+    <form method="POST" action="{{ url_for('cases.create_case') }}" class="p-6 space-y-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Court Jurisdiction</label>
+          <select name="court_id" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" required>
+            <option value="">Select Court...</option>
+            {% for ct in courts %}
+              <option value="{{ ct.court_id }}">{{ ct.court_name }} ({{ ct.court_code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Case Classification Type</label>
+          <select name="case_type" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" required>
+            <option value="CRIMINAL">CRIMINAL</option>
+            <option value="CIVIL">CIVIL</option>
+            <option value="COMMERCIAL">COMMERCIAL</option>
+            <option value="FAMILY">FAMILY</option>
+            <option value="CONSTITUTIONAL">CONSTITUTIONAL</option>
+            <option value="APPELLATE">APPELLATE</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Assign Presiding Judge (Optional)</label>
+          <select name="judge_id" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            <option value="">Bench to be assigned later</option>
+            {% for j in judges %}
+              <option value="{{ j.judge_id }}">{{ j.full_name }} ({{ j.specialization }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Priority Classification</label>
+          <select name="priority" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            <option value="NORMAL">NORMAL</option>
+            <option value="URGENT">URGENT</option>
+            <option value="EXPEDITED">EXPEDITED</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Case Title / Cause Heading</label>
+        <input type="text" name="title" required placeholder="e.g. State vs. John Doe, or Smith vs. Enterprise Inc"
+               class="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Gist / Statement of Claim & Legal Cause</label>
+        <textarea name="description" rows="4" required placeholder="Summary of petition, legal provisions, and relief sought..."
+                  class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+      </div>
+
+      <!-- Parties linking -->
+      <div class="border-t border-slate-200 pt-4 space-y-4">
+        <h3 class="text-xs font-bold uppercase text-slate-800">Initial Litigants</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Petitioner -->
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-[11px] font-semibold text-slate-700">Petitioner / Plaintiff</label>
+              <div class="flex items-center space-x-3 text-[11px]">
+                <label class="inline-flex items-center space-x-1 cursor-pointer">
+                  <input type="radio" name="petitioner_mode" value="existing" checked onchange="togglePartyMode('petitioner')">
+                  <span>Existing</span>
+                </label>
+                <label class="inline-flex items-center space-x-1 cursor-pointer">
+                  <input type="radio" name="petitioner_mode" value="manual" onchange="togglePartyMode('petitioner')">
+                  <span>Add New</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="petitioner_existing_box">
+              <select id="petitioner_select" name="petitioner_id" class="party-select w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" required>
+                <option value="">Select Petitioner...</option>
+                {% for p in parties %}
+                  <option value="{{ p.party_id }}" data-id-num="{{ p.identification_number }}">{{ p.full_name }} ({{ p.identification_number }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div id="petitioner_manual_box" class="hidden space-y-2 pt-1">
+              <input type="text" name="petitioner_full_name" placeholder="Full Name"
+                     class="pet-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <select name="petitioner_party_type" class="pet-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                <option value="">Select Client Type...</option>
+                <option value="INDIVIDUAL">INDIVIDUAL</option>
+                <option value="ORGANIZATION">ORGANIZATION</option>
+                <option value="GOVERNMENT">GOVERNMENT</option>
+              </select>
+              <input type="text" name="petitioner_id_number" id="petitioner_id_number" placeholder="ID Number (PAN / CIN / Government ID)"
+                     oninput="checkPartyExists('petitioner')"
+                     class="pet-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <p id="petitioner_id_status" class="text-[11px] font-medium hidden"></p>
+              <button type="button" onclick="syncManualPartyToDropdown('petitioner')"
+                      class="w-full py-1.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold rounded-lg">
+                Save & Add to Dropdown
+              </button>
+            </div>
+          </div>
+
+          <!-- Respondent -->
+          <div class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/60 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="block text-[11px] font-semibold text-slate-700">Respondent / Defendant</label>
+              <div class="flex items-center space-x-3 text-[11px]">
+                <label class="inline-flex items-center space-x-1 cursor-pointer">
+                  <input type="radio" name="respondent_mode" value="existing" checked onchange="togglePartyMode('respondent')">
+                  <span>Existing</span>
+                </label>
+                <label class="inline-flex items-center space-x-1 cursor-pointer">
+                  <input type="radio" name="respondent_mode" value="manual" onchange="togglePartyMode('respondent')">
+                  <span>Add New</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="respondent_existing_box">
+              <select id="respondent_select" name="respondent_id" class="party-select w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" required>
+                <option value="">Select Respondent...</option>
+                {% for p in parties %}
+                  <option value="{{ p.party_id }}" data-id-num="{{ p.identification_number }}">{{ p.full_name }} ({{ p.identification_number }})</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div id="respondent_manual_box" class="hidden space-y-2 pt-1">
+              <input type="text" name="respondent_full_name" placeholder="Full Name"
+                     class="resp-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <select name="respondent_party_type" class="resp-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                <option value="">Select Client Type...</option>
+                <option value="INDIVIDUAL">INDIVIDUAL</option>
+                <option value="ORGANIZATION">ORGANIZATION</option>
+                <option value="GOVERNMENT">GOVERNMENT</option>
+              </select>
+              <input type="text" name="respondent_id_number" id="respondent_id_number" placeholder="ID Number (PAN / CIN / Government ID)"
+                     oninput="checkPartyExists('respondent')"
+                     class="resp-manual-input w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <p id="respondent_id_status" class="text-[11px] font-medium hidden"></p>
+              <button type="button" onclick="syncManualPartyToDropdown('respondent')"
+                      class="w-full py-1.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold rounded-lg">
+                Save & Add to Dropdown
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Appointed Counsel (Vakalatnama)</label>
+        <select name="advocate_id" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+          <option value="">No advocate filed yet (In Person)</option>
+          {% for l in lawyers %}
+            <option value="{{ l.lawyer_id }}">{{ l.full_name }} (Bar: {{ l.bar_registration_number }})</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="flex items-center space-x-2 pt-2">
+        <input type="checkbox" name="is_public" value="1" id="is_public" checked class="rounded text-teal-600">
+        <label for="is_public" class="text-xs text-slate-700">Publish basic case information to the Public Information Portal</label>
+      </div>
+
+      <div class="pt-4 border-t border-slate-200 flex justify-end space-x-3">
+        <a href="{{ url_for('cases.list_cases') }}" class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-50">Cancel</a>
+        <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-6 py-2 rounded-lg shadow">
+          Register & Issue Case Number
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script id="parties-data" type="application/json">
+{{ parties | tojson }}
+</script>
+
+<script>
+const knownParties = JSON.parse(document.getElementById("parties-data").textContent || "[]");
+
+function togglePartyMode(role) {
+  const mode = document.querySelector(`input[name="${role}_mode"]:checked`).value;
+  const existingBox = document.getElementById(`${role}_existing_box`);
+  const manualBox = document.getElementById(`${role}_manual_box`);
+  const selectEl = document.getElementById(`${role}_select`);
+  const manualInputs = document.querySelectorAll(`.${role === 'petitioner' ? 'pet' : 'resp'}-manual-input`);
+
+  if (mode === "manual") {
+    existingBox.classList.add("hidden");
+    manualBox.classList.remove("hidden");
+    selectEl.required = false;
+    selectEl.value = "";
+    manualInputs.forEach(el => el.required = true);
+    checkPartyExists(role);
+  } else {
+    manualBox.classList.add("hidden");
+    existingBox.classList.remove("hidden");
+    manualInputs.forEach(el => el.required = false);
+    selectEl.required = true;
+  }
+}
+
+function findPartyByIdNum(idNum) {
+  const normalized = (idNum || "").trim().toLowerCase();
+  if (!normalized) return null;
+  return knownParties.find(p => (p.identification_number || "").trim().toLowerCase() === normalized) || null;
+}
+
+function checkPartyExists(role) {
+  const idInput = document.getElementById(`${role}_id_number`);
+  const statusEl = document.getElementById(`${role}_id_status`);
+  const match = findPartyByIdNum(idInput.value);
+
+  statusEl.classList.remove("hidden", "text-red-600", "text-amber-600", "text-emerald-700");
+  if (!idInput.value.trim()) {
+    statusEl.classList.add("hidden");
+    return null;
+  }
+  if (match) {
+    statusEl.textContent = `Already exists: ${match.full_name} (${match.identification_number}). Select from dropdown instead.`;
+    statusEl.classList.add("text-red-600");
+    return match;
+  } else {
+    statusEl.textContent = "ID is available for a new party.";
+    statusEl.classList.add("text-emerald-700");
+    return null;
+  }
+}
+
+function appendOptionToBothDropdowns(party, selectForRole) {
+  const label = `${party.full_name} (${party.identification_number})`;
+  ["petitioner", "respondent"].forEach(r => {
+    const sel = document.getElementById(`${r}_select`);
+    const exists = Array.from(sel.options).some(opt => String(opt.value) === String(party.party_id));
+    if (!exists) {
+      const opt = document.createElement("option");
+      opt.value = party.party_id;
+      opt.dataset.idNum = party.identification_number;
+      opt.textContent = label;
+      sel.appendChild(opt);
+    }
+    if (r === selectForRole) {
+      sel.value = party.party_id;
+    }
+  });
+}
+
+async function syncManualPartyToDropdown(role) {
+  const prefix = role === "petitioner" ? "petitioner" : "respondent";
+  const nameInput = document.querySelector(`input[name="${prefix}_full_name"]`);
+  const typeSelect = document.querySelector(`select[name="${prefix}_party_type"]`);
+  const idInput = document.querySelector(`input[name="${prefix}_id_number"]`);
+  const statusEl = document.getElementById(`${role}_id_status`);
+
+  const fullName = nameInput.value.trim();
+  const partyType = typeSelect.value.trim();
+  const idNumber = idInput.value.trim();
+
+  if (!fullName || !partyType || !idNumber) {
+    statusEl.textContent = "Full Name, Party Type, and ID Number are all required.";
+    statusEl.classList.remove("hidden", "text-emerald-700");
+    statusEl.classList.add("text-red-600");
+    return;
+  }
+
+  const existing = findPartyByIdNum(idNumber);
+  if (existing) {
+    statusEl.textContent = `Already exists: ${existing.full_name} (${existing.identification_number}).`;
+    statusEl.classList.remove("hidden", "text-emerald-700");
+    statusEl.classList.add("text-red-600");
+    return;
+  }
+
+  try {
+    const res = await fetch("{{ url_for('cases.add_party_api') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: fullName,
+        party_type: partyType,
+        identification_number: idNumber
+      })
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      statusEl.textContent = data.message || "Could not add party.";
+      statusEl.classList.remove("hidden", "text-emerald-700");
+      statusEl.classList.add("text-red-600");
+      return;
+    }
+
+    knownParties.push(data.party);
+    appendOptionToBothDropdowns(data.party, role);
+
+    // Switch back to existing dropdown with the newly added party selected
+    document.querySelector(`input[name="${role}_mode"][value="existing"]`).checked = true;
+    togglePartyMode(role);
+    nameInput.value = "";
+    typeSelect.value = "";
+    idInput.value = "";
+    statusEl.classList.add("hidden");
+  } catch (err) {
+    statusEl.textContent = "Network error while saving party.";
+    statusEl.classList.remove("hidden", "text-emerald-700");
+    statusEl.classList.add("text-red-600");
+  }
+}
+
+document.querySelector("form").addEventListener("submit", function (e) {
+  for (const role of ["petitioner", "respondent"]) {
+    const mode = document.querySelector(`input[name="${role}_mode"]:checked`).value;
+    if (mode === "manual") {
+      const prefix = role === "petitioner" ? "petitioner" : "respondent";
+      const fullName = document.querySelector(`input[name="${prefix}_full_name"]`).value.trim();
+      const partyType = document.querySelector(`select[name="${prefix}_party_type"]`).value.trim();
+      const idNumber = document.querySelector(`input[name="${prefix}_id_number"]`).value.trim();
+
+      if (!fullName || !partyType || !idNumber) {
+        e.preventDefault();
+        alert(`All fields (Full Name, Party Type, and ID Number) are required for ${role}.`);
+        return;
+      }
+      if (findPartyByIdNum(idNumber)) {
+        e.preventDefault();
+        const statusEl = document.getElementById(`${role}_id_status`);
+        statusEl.textContent = `ID "${idNumber}" already exists in the database.`;
+        statusEl.classList.remove("hidden", "text-emerald-700");
+        statusEl.classList.add("text-red-600");
+        return;
+      }
+    }
+  }
+});
+</script>
+{% endblock %}

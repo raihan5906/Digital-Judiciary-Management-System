@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Trail - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Audit Records</h1>
+      <p class="text-xs text-slate-500 mt-1">Cryptographic tamper-evident access and mutation log across judicial tables</p>
+    </div>
+
+    <!-- Filter by Table -->
+    <form method="GET" action="{{ url_for('admin.audit_logs') }}" class="flex items-center space-x-2">
+      <select name="table" class="text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" onchange="this.form.submit()">
+        <option value="">All Database Tables</option>
+        {% for t in tables %}
+          <option value="{{ t.table_name }}" {% if selected_table == t.table_name %}selected{% endif %}>{{ t.table_name }}</option>
+        {% endfor %}
+      </select>
+      {% if selected_table %}
+        <a href="{{ url_for('admin.audit_logs') }}" class="text-xs text-rose-600 hover:underline">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+          <tr>
+            <th class="p-3">Audit ID</th>
+            <th class="p-3">Timestamp (UTC)</th>
+            <th class="p-3">Acting User</th>
+            <th class="p-3">Target Table</th>
+            <th class="p-3">Record ID</th>
+            <th class="p-3">Action Type</th>
+            <th class="p-3">Mutation Payload Snapshot</th>
+            <th class="p-3">Client IP</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for a in logs %}
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-mono text-slate-500">#{{ a.audit_id }}</td>
+              <td class="p-3 text-slate-600 font-medium">{{ a.created_at }}</td>
+              <td class="p-3 text-slate-900">
+                <span class="font-semibold">{{ a.full_name }}</span>
+                <span class="text-[10px] text-slate-400 block font-mono">({{ a.username }})</span>
+              </td>
+              <td class="p-3 font-mono text-teal-800 font-semibold">{{ a.table_name }}</td>
+              <td class="p-3 font-mono text-slate-600">#{{ a.record_id }}</td>
+              <td class="p-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase
+                  {% if a.action_type == 'INSERT' %}bg-emerald-100 text-emerald-800
+                  {% elif a.action_type == 'UPDATE' %}bg-sky-100 text-sky-800
+                  {% elif a.action_type == 'STATUS_CHANGE' %}bg-amber-100 text-amber-800
+                  {% elif a.action_type == 'ACCESS' %}bg-purple-100 text-purple-800
+                  {% else %}bg-slate-100 text-slate-700{% endif %}">
+                  {{ a.action_type }}
+                </span>
+              </td>
+              <td class="p-3 max-w-xs font-mono text-[11px] text-slate-600 truncate">
+                {{ a.after_data or a.before_data or '-' }}
+              </td>
+              <td class="p-3 font-mono text-slate-400 text-[11px]">{{ a.ip_address }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

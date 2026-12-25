@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}System Error - 500{% endblock %}
+{% block content %}
+<div class="max-w-lg mx-auto bg-white p-8 rounded-xl border border-slate-200 text-center space-y-4 my-12">
+  <div class="w-16 h-16 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto text-2xl">
+    <i class="fa-solid fa-server"></i>
+  </div>
+  <h1 class="text-2xl font-bold text-slate-900">500 - Internal Database System Exception</h1>
+  <p class="text-sm text-slate-600">The judicial application encountered an unexpected internal state. Diagnostic details have been dispatched to security audit logs.</p>
+  <div class="pt-4">
+    <a href="{{ url_for('public.index') }}" class="bg-teal-600 text-white text-xs font-semibold px-5 py-2.5 rounded-lg shadow">
+      Return to Home
+    </a>
+  </div>
+</div>
+{% endblock %}

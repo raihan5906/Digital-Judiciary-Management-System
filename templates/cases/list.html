@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Judicial Case Docket - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Judicial Case Docket</h1>
+      <p class="text-xs text-slate-500 mt-1">Authorized cases governed by role-based judicial access policies</p>
+    </div>
+
+    {% if current_role in ['ADMIN', 'CLERK'] %}
+      <a href="{{ url_for('cases.create_case') }}" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow inline-flex items-center">
+        <i class="fa-solid fa-plus mr-1.5"></i> Register Case
+      </a>
+    {% endif %}
+  </div>
+
+  <!-- Filters -->
+  <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap items-center gap-3">
+    <form method="GET" action="{{ url_for('cases.list_cases') }}" class="flex flex-wrap items-center gap-3 w-full">
+      <div class="flex-grow min-w-[200px]">
+        <input type="text" name="q" value="{{ search_q or '' }}" placeholder="Search case number or title..."
+               class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500">
+      </div>
+      <div>
+        <select name="status" class="text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+          <option value="">All Statuses</option>
+          <option value="REGISTERED" {% if status_filter == 'REGISTERED' %}selected{% endif %}>REGISTERED</option>
+          <option value="UNDER_HEARING" {% if status_filter == 'UNDER_HEARING' %}selected{% endif %}>UNDER_HEARING</option>
+          <option value="RESERVED_FOR_JUDGMENT" {% if status_filter == 'RESERVED_FOR_JUDGMENT' %}selected{% endif %}>RESERVED_FOR_JUDGMENT</option>
+          <option value="DISPOSED" {% if status_filter == 'DISPOSED' %}selected{% endif %}>DISPOSED</option>
+          <option value="ADJOURNED" {% if status_filter == 'ADJOURNED' %}selected{% endif %}>ADJOURNED</option>
+        </select>
+      </div>
+      <div>
+        <select name="type" class="text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+          <option value="">All Types</option>
+          <option value="CRIMINAL" {% if type_filter == 'CRIMINAL' %}selected{% endif %}>CRIMINAL</option>
+          <option value="CIVIL" {% if type_filter == 'CIVIL' %}selected{% endif %}>CIVIL</option>
+          <option value="COMMERCIAL" {% if type_filter == 'COMMERCIAL' %}selected{% endif %}>COMMERCIAL</option>
+          <option value="FAMILY" {% if type_filter == 'FAMILY' %}selected{% endif %}>FAMILY</option>
+          <option value="CONSTITUTIONAL" {% if type_filter == 'CONSTITUTIONAL' %}selected{% endif %}>CONSTITUTIONAL</option>
+        </select>
+      </div>
+      <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white text-xs px-4 py-2 rounded-lg font-medium">Filter</button>
+      {% if search_q or status_filter or type_filter %}
+        <a href="{{ url_for('cases.list_cases') }}" class="text-xs text-rose-600 hover:underline">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <!-- Case Table -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    {% if cases %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="p-3.5">ID</th>
+              <th class="p-3.5">Case Number</th>
+              <th class="p-3.5">Title</th>
+              <th class="p-3.5">Court & Bench</th>
+              <th class="p-3.5">Type</th>
+              <th class="p-3.5">Status</th>
+              <th class="p-3.5">Priority</th>
+              <th class="p-3.5">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for c in cases %}
+              <tr class="hover:bg-slate-50 transition">
+                <td class="p-3.5 font-mono text-slate-500 font-bold">#{{ c.case_id }}</td>
+                <td class="p-3.5 font-mono font-bold text-teal-700">{{ c.case_number }}</td>
+                <td class="p-3.5 font-medium text-slate-900 max-w-xs truncate">{{ c.title }}</td>
+                <td class="p-3.5 text-slate-600">
+                  <div>{{ c.court_name }}</div>
+                  <div class="text-[11px] text-slate-400">Judge: {{ c.judge_name or 'Unassigned' }}</div>
+                </td>
+                <td class="p-3.5"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700 font-medium">{{ c.case_type }}</span></td>
+                <td class="p-3.5">
+                  <span class="px-2 py-0.5 rounded font-semibold text-[11px]
+                    {% if c.current_status == 'UNDER_HEARING' %}bg-amber-50 text-amber-800 border border-amber-200
+                    {% elif c.current_status == 'REGISTERED' %}bg-sky-50 text-sky-800 border border-sky-200
+                    {% elif c.current_status == 'RESERVED_FOR_JUDGMENT' %}bg-purple-50 text-purple-800 border border-purple-200
+                    {% elif c.current_status == 'DISPOSED' %}bg-emerald-50 text-emerald-800 border border-emerald-200
+                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                    {{ c.current_status }}
+                  </span>
+                </td>
+                <td class="p-3.5">
+                  <span class="px-2 py-0.5 rounded text-[11px] font-semibold {% if c.priority == 'URGENT' %}bg-rose-100 text-rose-800{% else %}text-slate-500{% endif %}">
+                    {{ c.priority }}
+                  </span>
+                </td>
+                <td class="p-3.5">
+                  <a href="{{ url_for('cases.view_case', case_id=c.case_id) }}"
+                     class="bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold px-2.5 py-1 rounded border border-teal-200 text-xs">
+                    View Record &rarr;
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-12 text-center text-slate-500 text-sm">
+        <i class="fa-solid fa-folder-open text-3xl text-slate-300 mb-2"></i>
+        <p>No cases match the specified criteria or your access scope.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

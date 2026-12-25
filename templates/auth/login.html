@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Staff Login - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="max-w-md mx-auto my-8">
+  <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+    <div class="bg-slate-900 text-white p-6 text-center">
+      <div class="w-12 h-12 rounded-full bg-teal-600 flex items-center justify-center mx-auto text-xl mb-2">
+        <i class="fa-solid fa-gavel"></i>
+      </div>
+      <h2 class="text-xl font-bold tracking-tight">Judicial Staff Authentication</h2>
+      <p class="text-xs text-slate-400 mt-1">Authorized Court Officers, Judges, Clerks & Counsel Only</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.login') }}" class="p-6 space-y-4">
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Username / Bar ID</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+            <i class="fa-solid fa-user text-xs"></i>
+          </span>
+          <input type="text" name="username" required
+                 class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                 placeholder="Enter Username">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-700 uppercase mb-1">Password</label>
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+            <i class="fa-solid fa-key text-xs"></i>
+          </span>
+          <input type="password" name="password" required
+                 class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none"
+                 placeholder="••••••••••••">
+        </div>
+      </div>
+
+      <button type="submit"
+              class="w-full bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 rounded-lg text-sm shadow transition mt-2">
+        Sign In to Portal
+      </button>
+
+      <!-- Pre-seeded Demonstration Reference for Academic Evaluation -->
+      <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
+        <p class="font-bold text-slate-700 mb-2">Academic Evaluation Logins:</p>
+        <div class="grid grid-cols-2 gap-2 text-slate-600 font-mono text-[11px]">
+          <div class="bg-slate-50 p-2 rounded border border-slate-200">
+            <strong>Admin:</strong><br>admin / Admin@123
+          </div>
+          <div class="bg-slate-50 p-2 rounded border border-slate-200">
+            <strong>Judge:</strong><br>judge.rajesh / Judge@123
+          </div>
+          <div class="bg-slate-50 p-2 rounded border border-slate-200">
+            <strong>Lawyer:</strong><br>adv.rohan / Lawyer@123
+          </div>
+          <div class="bg-slate-50 p-2 rounded border border-slate-200">
+            <strong>Clerk:</strong><br>clerk.sunita / Clerk@123
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

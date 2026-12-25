@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Judiciary - Public Court Information Portal{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto space-y-8">
+  <!-- Public Information Card -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+    <div class="inline-flex items-center space-x-2 bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold px-3 py-1 rounded-full mb-4">
+      <i class="fa-solid fa-building-columns"></i>
+      <span>PUBLIC INFORMATION PORTAL</span>
+    </div>
+    <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Digital Judiciary Case Management System</h1>
+    <p class="mt-3 text-slate-600 max-w-2xl mx-auto leading-relaxed">
+      Welcome to the official public court information repository. Citizens, litigants, and legal researchers can track case filing status, cause lists, and public orders. Confidential case notes, witness depositions, and protected evidence remain restricted to authorized staff.
+    </p>
+
+    <!-- Search Form (No duplicate login button in this card) -->
+    <div class="mt-8 max-w-xl mx-auto">
+      <form action="{{ url_for('public.search') }}" method="GET" class="flex gap-2">
+        <div class="relative flex-grow">
+          <input type="text" name="case_number" value="{{ query or '' }}" placeholder="Enter Case Number (e.g., CR-2026-00101, CV-2026-00204)"
+                 class="w-full px-4 py-3 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-teal-500 focus:outline-none" required>
+        </div>
+        <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white font-medium px-6 py-3 rounded-lg text-sm shadow transition">
+          <i class="fa-solid fa-magnifying-glass mr-1"></i> Search Case
+        </button>
+      </form>
+      <p class="text-xs text-slate-400 mt-2">Example registered cases: <span class="font-mono text-teal-700">CR-2026-00101</span>, <span class="font-mono text-teal-700">CV-2026-00204</span>, <span class="font-mono text-teal-700">FA-2026-00089</span></p>
+    </div>
+  </div>
+
+  <!-- Search Results Section -->
+  {% if searched %}
+    {% if case %}
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-mono bg-teal-800 text-teal-200 px-2 py-0.5 rounded">{{ case.case_type }}</span>
+            <h2 class="text-xl font-bold mt-1">{{ case.title }}</h2>
+          </div>
+          <div class="text-right">
+            <span class="text-xs text-slate-400">Case Number</span>
+            <p class="font-mono text-lg font-bold text-teal-400">{{ case.case_number }}</p>
+          </div>
+        </div>
+
+        <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 border-b border-slate-100">
+          <div>
+            <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Court & Bench</h3>
+            <p class="text-sm font-medium text-slate-800 mt-1">{{ case.court_name }}</p>
+            <p class="text-xs text-slate-500">{{ case.room_number }}</p>
+            <p class="text-xs text-slate-600 mt-1">Presiding: {{ case.judge_name or 'Bench to be designated' }}</p>
+          </div>
+          <div>
+            <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Current Judicial Status</h3>
+            <span class="inline-block mt-1 px-2.5 py-1 text-xs font-semibold rounded bg-amber-100 text-amber-800 border border-amber-200">
+              {{ case.current_status }}
+            </span>
+            <div class="flex space-x-4 mt-2 text-xs text-slate-500">
+              <span>Filing Date: {{ case.filing_date }}</span>
+              <span>Registration: {{ case.registration_date }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Public Hearings List -->
+        <div class="p-6">
+          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
+            <i class="fa-solid fa-calendar-days text-teal-600 mr-2"></i> Public Hearing Schedule
+          </h3>
+          {% if hearings %}
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border border-slate-200 rounded">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold">
+                  <tr>
+                    <th class="p-2.5">Date & Time</th>
+                    <th class="p-2.5">Courtroom</th>
+                    <th class="p-2.5">Hearing Type</th>
+                    <th class="p-2.5">Status</th>
+                    <th class="p-2.5">Next Date</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  {% for h in hearings %}
+                    <tr>
+                      <td class="p-2.5 font-medium">{{ h.hearing_date }} ({{ h.hearing_time }})</td>
+                      <td class="p-2.5">{{ h.court_room }}</td>
+                      <td class="p-2.5"><span class="bg-slate-100 px-1.5 py-0.5 rounded">{{ h.hearing_type }}</span></td>
+                      <td class="p-2.5"><span class="text-teal-700 font-semibold">{{ h.hearing_status }}</span></td>
+                      <td class="p-2.5">{{ h.next_hearing_date or 'None' }}</td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          {% else %}
+            <p class="text-xs text-slate-500 italic">No public hearings scheduled.</p>
+          {% endif %}
+        </div>
+
+        <!-- Public Orders List -->
+        <div class="p-6 bg-slate-50 border-t border-slate-200">
+          <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
+            <i class="fa-solid fa-file-contract text-teal-600 mr-2"></i> Public Decrees & Orders
+          </h3>
+          {% if orders %}
+            <div class="space-y-3">
+              {% for o in orders %}
+                <div class="bg-white p-3 rounded border border-slate-200">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="font-bold text-slate-800">{{ o.order_title }}</span>
+                    <span class="font-mono text-slate-500">{{ o.order_number }} | {{ o.order_date }}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 mt-1">{{ o.summary }}</p>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-xs text-slate-500 italic">No public orders uploaded for this matter.</p>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-8 text-center">
+        <div class="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 mx-auto mb-3">
+          <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+        </div>
+        <h3 class="text-lg font-bold text-slate-800">No Public Case Found</h3>
+        <p class="text-sm text-slate-500 mt-1">No publicly accessible judicial records found matching "<strong>{{ query }}</strong>". Please ensure the case number format is correct (e.g. CR-2026-00101) or verify with the court clerk desk.</p>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

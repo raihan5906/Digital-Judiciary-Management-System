@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}Court Hearings & Case List - Digital Judiciary{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+    <div>
+      <h1 class="text-2xl font-bold text-slate-900">Court Hearings & Case List</h1>
+      <p class="text-xs text-slate-500 mt-1">Scheduled proceedings, evidence recording sessions, and order pronouncements</p>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    {% if hearings %}
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="p-3.5">Hearing ID</th>
+              <th class="p-3.5">Case Number & Title</th>
+              <th class="p-3.5">Date & Time</th>
+              <th class="p-3.5">Courtroom</th>
+              <th class="p-3.5">Presiding Judge</th>
+              <th class="p-3.5">Type</th>
+              <th class="p-3.5">Status</th>
+              <th class="p-3.5">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            {% for h in hearings %}
+              <tr class="hover:bg-slate-50 transition">
+                <td class="p-3.5 font-mono text-slate-500">#{{ h.hearing_id }}</td>
+                <td class="p-3.5">
+                  <div class="font-mono font-bold text-teal-700">{{ h.case_number }}</div>
+                  <div class="text-slate-900 font-medium max-w-xs truncate">{{ h.case_title }}</div>
+                </td>
+                <td class="p-3.5 font-medium text-slate-800">
+                  {{ h.hearing_date }}
+                  <div class="text-[11px] text-slate-400">{{ h.hearing_time }}</div>
+                </td>
+                <td class="p-3.5 text-slate-600">{{ h.court_room }}</td>
+                <td class="p-3.5 text-slate-700">{{ h.judge_name }}</td>
+                <td class="p-3.5"><span class="bg-slate-100 px-2 py-0.5 rounded text-slate-700">{{ h.hearing_type }}</span></td>
+                <td class="p-3.5">
+                  <span class="px-2 py-0.5 rounded font-semibold text-[11px]
+                    {% if h.hearing_status == 'SCHEDULED' %}bg-sky-50 text-sky-800 border border-sky-200
+                    {% elif h.hearing_status == 'CONCLUDED' %}bg-emerald-50 text-emerald-800 border border-emerald-200
+                    {% elif h.hearing_status == 'ADJOURNED' %}bg-amber-50 text-amber-800 border border-amber-200
+                    {% else %}bg-slate-100 text-slate-700{% endif %}">
+                    {{ h.hearing_status }}
+                  </span>
+                </td>
+                <td class="p-3.5">
+                  <a href="{{ url_for('hearings.view_hearing', hearing_id=h.hearing_id) }}"
+                     class="bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold px-2.5 py-1 rounded border border-teal-200 text-xs">
+                    Proceedings &rarr;
+                  </a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="p-12 text-center text-slate-500 text-sm">
+        <i class="fa-solid fa-calendar-xmark text-3xl text-slate-300 mb-2"></i>
+        <p>No hearings found for current access role.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

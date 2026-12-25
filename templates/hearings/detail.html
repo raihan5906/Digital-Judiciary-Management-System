@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block title %}Hearing #{{ hearing.hearing_id }} - {{ hearing.case_number }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Hearing Header Card -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="bg-slate-900 text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="text-xs font-mono bg-teal-800 text-teal-200 px-2 py-0.5 rounded">{{ hearing.hearing_type }}</span>
+          <span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">Hearing #{{ hearing.hearing_id }}</span>
+          <a href="{{ url_for('cases.view_case', case_id=hearing.case_id) }}" class="text-xs text-teal-400 hover:underline">
+            Case: {{ hearing.case_number }} &rarr;
+          </a>
+        </div>
+        <h1 class="text-2xl font-bold mt-2">{{ hearing.case_title }}</h1>
+        <p class="text-xs text-slate-400 mt-1">{{ hearing.court_name }} &bull; {{ hearing.court_room }}</p>
+      </div>
+
+      <div class="flex flex-col items-end space-y-1">
+        <span class="px-3 py-1 text-xs font-bold rounded shadow-sm
+          {% if hearing.hearing_status == 'SCHEDULED' %}bg-sky-400 text-slate-950
+          {% elif hearing.hearing_status == 'CONCLUDED' %}bg-emerald-400 text-slate-950
+          {% elif hearing.hearing_status == 'ADJOURNED' %}bg-amber-400 text-slate-950
+          {% else %}bg-slate-200 text-slate-900{% endif %}">
+          {{ hearing.hearing_status }}
+        </span>
+        <span class="text-xs text-slate-300">{{ hearing.hearing_date }} at {{ hearing.hearing_time }}</span>
+        {% if hearing.next_hearing_date %}
+          <span class="text-xs text-amber-300 font-medium">Next Date: {{ hearing.next_hearing_date }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Presiding Bench & Directions Strip -->
+    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 border-b border-slate-200 text-xs">
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Presiding Judge</span>
+        <p class="font-semibold text-slate-800 text-sm mt-0.5">{{ hearing.judge_name }}</p>
+        <p class="text-slate-500">{{ hearing.judge_email }}</p>
+      </div>
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Hearing Outcome</span>
+        <p class="text-slate-800 mt-0.5">{{ hearing.hearing_outcome or 'Proceedings in progress' }}</p>
+      </div>
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Adjournment Reason / Directions</span>
+        <p class="text-slate-700 mt-0.5">{{ hearing.adjournment_reason or hearing.judge_directions or 'None recorded' }}</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Judicial Outcome & Directions Recording (Judge & Admin) -->
+  {% if current_role in ['ADMIN', 'JUDGE'] %}
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 flex items-center">
+        <i class="fa-solid fa-gavel text-teal-600 mr-2"></i> Record Judicial Hearing Outcome & Directions
+      </h2>
+      <form method="POST" action="{{ url_for('hearings.record_outcome', hearing_id=hearing.hearing_id) }}" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Hearing Status</label>
+            <select name="hearing_status" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+              <option value="SCHEDULED" {% if hearing.hearing_status == 'SCHEDULED' %}selected{% endif %}>SCHEDULED</option>
+              <option value="IN_PROGRESS" {% if hearing.hearing_status == 'IN_PROGRESS' %}selected{% endif %}>IN_PROGRESS</option>
+              <option value="CONCLUDED" {% if hearing.hearing_status == 'CONCLUDED' %}selected{% endif %}>CONCLUDED</option>
+              <option value="ADJOURNED" {% if hearing.hearing_status == 'ADJOURNED' %}selected{% endif %}>ADJOURNED</option>
+              <option value="CANCELLED" {% if hearing.hearing_status == 'CANCELLED' %}selected{% endif %}>CANCELLED</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Next Hearing Date</label>
+            <input type="date" name="next_hearing_date" value="{{ hearing.next_hearing_date or '' }}"
+                   class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Adjournment Reason</label>
+            <input type="text" name="adjournment_reason" value="{{ hearing.adjournment_reason or '' }}" placeholder="e.g. Non-appearance of prosecution witness"
+                   class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Formal Hearing Outcome</label>
+            <textarea name="hearing_outcome" rows="2" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-teal-500"
+                      placeholder="e.g. Arguments concluded on stay application; status quo maintained.">{{ hearing.hearing_outcome or '' }}</textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Judicial Directions to Clients</label>
+            <textarea name="judge_directions" rows="2" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:ring-1 focus:ring-teal-500"
+                      placeholder="e.g. Defense directed to file counter-affidavit by Friday.">{{ hearing.judge_directions or '' }}</textarea>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow">
+            Save Outcome & Judicial Orders
+          </button>
+        </div>
+      </form>
+    </div>
+  {% endif %}
+
+  <!-- Structured Proceedings Timeline (MongoDB hearing_events) -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex justify-between items-center mb-6">
+      <div>
+        <h2 class="text-base font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-scroll text-teal-600 mr-2"></i> Structured Proceeding Log & Testimony ( hearing_events)
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">Chronological record of witness depositions (gawahi), counsel arguments, and objections</p>
+      </div>
+    </div>
+
+    <!-- Existing Events -->
+    {% if mongo_events %}
+      <div class="space-y-4 mb-8">
+        {% for evt in mongo_events %}
+          {% set p = evt.proceedings_entry %}
+          <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 text-xs space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-teal-800 uppercase tracking-wide bg-teal-100 px-2 py-0.5 rounded text-[10px]">
+                {{ p.entry_type or 'PROCEEDING ENTRY' }}
+              </span>
+              <span class="text-slate-400 font-mono text-[10px]">{{ evt.timestamp }}</span>
+            </div>
+
+            {% if p.witness_name %}
+              <div class="bg-white p-3 rounded border border-slate-200">
+                <span class="font-bold text-slate-800">Witness / Deponent (Gawahi):</span>
+                <span class="text-slate-900 font-semibold">{{ p.witness_name }}</span>
+                {% if p.party_presenting %}
+                  <span class="text-slate-500"> (Presented by {{ p.party_presenting }})</span>
+                {% endif %}
+                <p class="mt-1 text-slate-700 leading-relaxed"><strong class="text-slate-800">Testimony Summary:</strong> {{ p.testimony_summary }}</p>
+              </div>
+            {% endif %}
+
+            {% if p.counsel_arguments %}
+              <div class="space-y-1">
+                <span class="font-bold text-slate-800 block">Counsel Submissions & Arguments:</span>
+                {% for ca in p.counsel_arguments %}
+                  <div class="bg-white p-2.5 rounded border border-slate-200 text-slate-700">
+                    <span class="font-semibold text-slate-900">{{ ca.counsel }} ({{ ca.party }}):</span>
+                    <span>{{ ca.argument }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            {% if p.objections_raised %}
+              <div class="bg-amber-50 border border-amber-200 p-2.5 rounded text-amber-900">
+                <span class="font-bold">Objections Raised:</span> {{ p.objections_raised }}
+                {% if p.judicial_ruling_on_objection %}
+                  <p class="mt-1 font-semibold text-teal-800">Ruling: {{ p.judicial_ruling_on_objection }}</p>
+                {% endif %}
+              </div>
+            {% endif %}
+
+            {% if p.judge_directions %}
+              <div class="bg-teal-50 border border-teal-200 p-2.5 rounded text-teal-900">
+                <span class="font-bold">Judicial Bench Directions:</span> {{ p.judge_directions }}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-xs text-slate-500 italic mb-6">No proceedings logged for this session yet.</p>
+    {% endif %}
+
+    <!-- Add Proceeding Entry Form -->
+    {% if current_role in ['ADMIN', 'JUDGE', 'CLERK'] %}
+      <div class="bg-slate-50 p-5 rounded-lg border border-slate-200">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800 mb-3">Record Proceeding Entry / Testimony</h3>
+        <form method="POST" action="{{ url_for('hearings.add_proceeding_entry', hearing_id=hearing.hearing_id) }}" class="space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Entry Classification</label>
+              <select name="entry_type" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+                <option value="WITNESS_TESTIMONY">WITNESS TESTIMONY (GAWAHI)</option>
+                <option value="ARGUMENTS">COUNSEL ARGUMENTS & CITATIONS</option>
+                <option value="EXHIBIT_SUBMISSION">DOCUMENT / EXHIBIT SUBMISSION</option>
+                <option value="OBJECTION">LEGAL OBJECTION UNDER EVIDENCE LAW</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Witness / Deponent Name</label>
+              <input type="text" name="witness_name" placeholder="e.g. Dr. Imran Baig, Forensic Director"
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Presenting Client</label>
+              <input type="text" name="party_presenting" placeholder="e.g. State Prosecution"
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Testimony Summary / Deposition</label>
+            <textarea name="testimony_summary" rows="2" placeholder="Summary of witness statement recorded under oath..."
+                      class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Counsel Name</label>
+              <input type="text" name="counsel_name" placeholder="e.g. Advocate Farhan Tariq"
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Legal Argument / Citation</label>
+              <input type="text" name="counsel_argument" placeholder="Legal precedents, statutes cited..."
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Objections Raised</label>
+              <input type="text" name="objections_raised" placeholder="Under Qanun-e-Shahadat / Evidence Act..."
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Bench Directions on Proceeding</label>
+              <input type="text" name="judge_directions" placeholder="Directions regarding evidence chain or witness summons..."
+                     class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow">
+              Commit Proceeding Entry
+            </button>
+          </div>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

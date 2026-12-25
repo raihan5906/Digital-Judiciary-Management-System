@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}{{ case.case_number }} - Judicial Case Record{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Case Header -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="bg-slate-900 text-white p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="flex items-center space-x-2">
+          <span class="text-xs font-mono bg-teal-800 text-teal-200 px-2 py-0.5 rounded font-bold">{{ case.case_type }}</span>
+          <span class="text-xs bg-slate-800 text-slate-300 px-2 py-0.5 rounded border border-slate-700">Database ID: #{{ case.case_id }} (AUTO_INCREMENT)</span>
+          {% if case.is_public %}
+            <span class="text-xs bg-emerald-900/60 text-emerald-300 border border-emerald-700 px-2 py-0.5 rounded">PUBLIC RECORD</span>
+          {% else %}
+            <span class="text-xs bg-rose-900/60 text-rose-300 border border-rose-700 px-2 py-0.5 rounded">CONFIDENTIAL</span>
+          {% endif %}
+        </div>
+        <h1 class="text-2xl font-bold mt-2">{{ case.title }}</h1>
+        <p class="text-xs text-slate-400 mt-1 font-mono">Case Number: <strong class="text-teal-400 text-sm">{{ case.case_number }}</strong></p>
+      </div>
+
+      <div class="flex flex-col items-end space-y-2">
+        <span class="px-3 py-1 text-xs font-bold rounded shadow-sm
+          {% if case.current_status == 'UNDER_HEARING' %}bg-amber-400 text-slate-950
+          {% elif case.current_status == 'REGISTERED' %}bg-sky-400 text-slate-950
+          {% elif case.current_status == 'RESERVED_FOR_JUDGMENT' %}bg-purple-400 text-slate-950
+          {% elif case.current_status == 'DISPOSED' %}bg-emerald-400 text-slate-950
+          {% else %}bg-slate-200 text-slate-900{% endif %}">
+          {{ case.current_status }}
+        </span>
+        <span class="text-xs text-slate-300 font-medium">Priority: <strong class="{% if case.priority == 'URGENT' %}text-rose-400{% else %}text-slate-200{% endif %}">{{ case.priority }}</strong></span>
+      </div>
+    </div>
+
+    <!-- Case Summary Strip -->
+    <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-50 border-b border-slate-200 text-xs">
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Court & Jurisdiction</span>
+        <p class="font-semibold text-slate-800 text-sm mt-0.5">{{ case.court_name }}</p>
+        <p class="text-slate-500">{{ case.room_number }} &bull; {{ case.location }}</p>
+      </div>
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Presiding Judge</span>
+        <p class="font-semibold text-slate-800 text-sm mt-0.5">{{ case.judge_name or 'Unassigned' }}</p>
+        <p class="text-slate-500">{{ case.judge_email or 'Registry Desk' }}</p>
+      </div>
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Dates</span>
+        <p class="text-slate-700 mt-0.5">Filing: <span class="font-semibold">{{ case.filing_date }}</span></p>
+        <p class="text-slate-700">Registered: <span class="font-semibold">{{ case.registration_date }}</span></p>
+      </div>
+      <div>
+        <span class="font-bold text-slate-400 uppercase tracking-wider block">Docket Created By</span>
+        <p class="text-slate-700 font-semibold mt-0.5">{{ case.creator_name or 'Registrar General' }}</p>
+        <p class="text-slate-500">Record timestamped</p>
+      </div>
+    </div>
+
+    <div class="p-6">
+      <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Subject Matter / Description of Cause</h3>
+      <p class="text-sm text-slate-700 leading-relaxed bg-white p-4 rounded-lg border border-slate-200">{{ case.description }}</p>
+    </div>
+  </div>
+
+  <!-- Status Transition Bar (Authorized for Admin, Judge, Clerk) -->
+  {% if current_role in ['ADMIN', 'JUDGE', 'CLERK'] %}
+    <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200">
+      <h2 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 flex items-center">
+        <i class="fa-solid fa-arrows-rotate text-teal-600 mr-2"></i> Update Judicial Case Status
+      </h2>
+      <form method="POST" action="{{ url_for('cases.update_status', case_id=case.case_id) }}" class="flex flex-wrap items-center gap-3">
+        <select name="new_status" class="text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white" required>
+          <option value="">Select New Status...</option>
+          <option value="REGISTERED">REGISTERED</option>
+          <option value="UNDER_HEARING">UNDER_HEARING</option>
+          <option value="RESERVED_FOR_JUDGMENT">RESERVED_FOR_JUDGMENT</option>
+          <option value="DISPOSED">DISPOSED</option>
+          <option value="ADJOURNED">ADJOURNED</option>
+          <option value="DISMISSED">DISMISSED</option>
+          <option value="APPEALED">APPEALED</option>
+        </select>
+        <input type="text" name="reason" placeholder="Judicial reason / order reference for transition..."
+               class="flex-grow text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-teal-500" required>
+        <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow">
+          Apply Transition
+        </button>
+      </form>
+    </div>
+  {% endif %}
+
+  <!-- Parties and Legal Counsel -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Parties Table -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-sm font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-users text-teal-600 mr-2"></i> Clients (Case_Client)
+      </h2>
+      {% if parties %}
+        <div class="space-y-3">
+          {% for p in parties %}
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex justify-between items-start text-xs">
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-800 text-sm">{{ p.full_name }}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800">{{ p.party_role }}</span>
+                  {% if p.is_primary %}<span class="text-[10px] bg-slate-200 text-slate-700 px-1 rounded">Primary</span>{% endif %}
+                </div>
+                <p class="text-slate-500 mt-1">ID: {{ p.identification_number }} &bull; Type: {{ p.party_type }}</p>
+                <p class="text-slate-600 mt-0.5">Address: {{ p.address }}</p>
+                {% if p.advocate_name %}
+                  <p class="text-teal-700 font-medium mt-1">Represented by: {{ p.advocate_name }}</p>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic">No Clients linked.</p>
+      {% endif %}
+    </div>
+
+    <!-- Authorized Advocates -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-sm font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-user-tie text-teal-600 mr-2"></i> Appointed Advocates (Case_Lawyer)
+      </h2>
+      {% if lawyers %}
+        <div class="space-y-3">
+          {% for l in lawyers %}
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 flex justify-between items-start text-xs">
+              <div>
+                <div class="flex items-center space-x-2">
+                  <span class="font-bold text-slate-800 text-sm">{{ l.lawyer_name }}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-800">{{ l.representation_type }}</span>
+                </div>
+                <p class="text-slate-500 mt-1">Bar Reg: <span class="font-mono text-slate-700">{{ l.bar_registration_number }}</span></p>
+                <p class="text-slate-600 mt-0.5">Specialization: {{ l.specialization }} &bull; Phone: {{ l.phone }}</p>
+                <p class="text-slate-400 mt-0.5">Appointed: {{ l.appointed_date }}</p>
+              </div>
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-100 text-emerald-800">{{ l.status }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic">No advocates formally recorded on vakalatnama.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Hearings & Decrees -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Hearings -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-sm font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-calendar-days text-teal-600 mr-2"></i> Court Hearings (Hearing)
+        </h2>
+      </div>
+      {% if hearings %}
+        <div class="space-y-3">
+          {% for h in hearings %}
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-slate-800">{{ h.hearing_type }} &bull; {{ h.court_room }}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-teal-100 text-teal-800">{{ h.hearing_status }}</span>
+              </div>
+              <p class="text-slate-600 mt-1">Date: <strong class="text-slate-900">{{ h.hearing_date }}</strong> at {{ h.hearing_time }}</p>
+              {% if h.hearing_outcome %}
+                <p class="text-slate-700 mt-1 bg-white p-2 rounded border border-slate-200">Outcome: {{ h.hearing_outcome }}</p>
+              {% endif %}
+              <div class="mt-2">
+                <a href="{{ url_for('hearings.view_hearing', hearing_id=h.hearing_id) }}" class="text-teal-700 font-semibold hover:underline">
+                  Open Proceeding Details & Testimony (Gawahi) &rarr;
+                </a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic">No hearings scheduled yet.</p>
+      {% endif %}
+    </div>
+
+    <!-- Orders -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-sm font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-stamp text-teal-600 mr-2"></i> Judgments & Orders (Court_Order)
+        </h2>
+      </div>
+      {% if orders %}
+        <div class="space-y-3">
+          {% for o in orders %}
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+              <div class="flex justify-between items-center">
+                <span class="font-bold text-slate-800">{{ o.order_title }}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-200 text-slate-800">{{ o.order_type }}</span>
+              </div>
+              <p class="text-slate-500 font-mono mt-0.5">{{ o.order_number }} &bull; Pronounced: {{ o.order_date }}</p>
+              <p class="text-slate-700 mt-1">{{ o.summary }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-xs text-slate-500 italic">No formal orders pronounced yet.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Evidence & Documents Repository (MongoDB document_metadata) -->
+  <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+    <div class="flex justify-between items-center mb-4">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900 flex items-center">
+          <i class="fa-solid fa-file-shield text-teal-600 mr-2"></i> Evidence & Document Repository (document_metadata)
+        </h2>
+        <p class="text-xs text-slate-500 mt-0.5">Secure, cryptographically verified file storage with MIME inspection</p>
+      </div>
+    </div>
+
+    <!-- Document List -->
+    {% if mongo_docs %}
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+        {% for doc in mongo_docs %}
+          <div class="p-4 rounded-lg border border-slate-200 bg-slate-50 flex flex-col justify-between text-xs">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="font-bold text-slate-800 text-sm">{{ doc.title }}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-200">
+                  {{ doc.access_classification }}
+                </span>
+              </div>
+              <p class="text-slate-500 mt-1 font-mono text-[11px]">{{ doc.document_id }} &bull; {{ doc.document_type }}</p>
+              <p class="text-slate-600 mt-1">{{ doc.description or 'No supplemental remarks' }}</p>
+              <p class="text-slate-400 font-mono text-[10px] mt-2 truncate">SHA-256: {{ doc.checksum }}</p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center">
+              <span class="text-slate-500 text-[11px]">{{ doc.mime_type }} ({{ (doc.file_size / 1024)|round(1) }} KB)</span>
+              <a href="{{ url_for('evidence.download_file', document_id=doc.document_id) }}"
+                 class="bg-teal-600 hover:bg-teal-700 text-white font-medium px-3 py-1 rounded text-xs inline-flex items-center">
+                <i class="fa-solid fa-download mr-1"></i> Download / Inspect
+              </a>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="text-xs text-slate-500 italic mb-6">No evidence documents uploaded yet for this case record.</p>
+    {% endif %}
+
+    <!-- Evidence Upload Form -->
+    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3">Upload Certified Exhibit / Evidence</h3>
+      <form method="POST" action="{{ url_for('evidence.upload_file') }}" enctype="multipart/form-data" class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input type="hidden" name="case_id" value="{{ case.case_id }}">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Document Title</label>
+          <input type="text" name="title" required placeholder="e.g., Forensic Audit Ledger Exhibit"
+                 class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Evidence Type</label>
+          <select name="document_type" class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+            <option value="FINANCIAL_FORENSIC_EXHIBIT">FINANCIAL FORENSIC EXHIBIT</option>
+            <option value="CONTRACT_EXHIBIT">CONTRACT / AGREEMENT</option>
+            <option value="EXPERT_AFFIDAVIT">EXPERT AFFIDAVIT</option>
+            <option value="DIGITAL_TELEMETRY">DIGITAL TELEMETRY / FORENSIC LOG</option>
+            <option value="REVENUE_RECORD">REVENUE / SURVEY MAP</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Select File (PDF, PNG, JPEG)</label>
+          <input type="file" name="file" required class="w-full text-xs py-1.5 border border-slate-300 rounded-lg bg-white px-2">
+        </div>
+        <div class="md:col-span-3">
+          <label class="block text-[11px] font-semibold text-slate-600 mb-1">Description / Legal Chain of Custody Note</label>
+          <input type="text" name="description" placeholder="Brief note on authenticity and submitting counsel..."
+                 class="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg bg-white">
+        </div>
+        <div class="md:col-span-3">
+          <button type="submit" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold px-4 py-2 rounded-lg shadow">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Securely Upload Evidence Document
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Case Status History & Audit Trail -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Status History -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-sm font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-timeline text-teal-600 mr-2"></i> Case Status History (Case_Status_History)
+      </h2>
+      <div class="space-y-3">
+        {% for sh in status_history %}
+          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-semibold text-slate-800">{{ sh.previous_status }} &rarr; <span class="text-teal-700">{{ sh.new_status }}</span></span>
+              <span class="text-slate-400 text-[10px]">{{ sh.changed_at }}</span>
+            </div>
+            <p class="text-slate-600 mt-1">{{ sh.change_reason }}</p>
+            <p class="text-slate-400 text-[11px] mt-0.5">Authorized Actor: {{ sh.changed_by_name }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Audit Log -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+      <h2 class="text-sm font-bold text-slate-900 mb-4 flex items-center">
+        <i class="fa-solid fa-shield-halved text-teal-600 mr-2"></i> Immutable Audit Trail (Audit_Record)
+      </h2>
+      <div class="space-y-3">
+        {% for a in audit_records %}
+          <div class="p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="font-bold text-slate-800">{{ a.action_type }}</span>
+              <span class="text-slate-400 text-[10px]">{{ a.created_at }}</span>
+            </div>
+            <p class="text-slate-600 mt-1 font-mono text-[11px]">{{ a.after_data }}</p>
+            <p class="text-slate-400 text-[11px] mt-0.5">User: {{ a.actor_name }} &bull; IP: {{ a.ip_address }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
